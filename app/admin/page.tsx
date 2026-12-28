@@ -4,7 +4,7 @@ import { requirePageUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { listGrants, listTargets } from "@/lib/grants";
 import { listUsers } from "@/lib/users";
-import { AddUser, UserGrants } from "./forms";
+import { AddUser, ResetPassword, UserGrants } from "./forms";
 
 export default async function AdminPage() {
   const user = await requirePageUser();
@@ -24,7 +24,10 @@ export default async function AdminPage() {
           {u.role === "admin" ? (
             <p className="muted">すべての名刺を閲覧できます。</p>
           ) : (
-            <UserGrants userId={u.id} email={u.email} grants={grants.filter((g) => g.user_id === u.id)} targets={targets} />
+            <>
+              <UserGrants userId={u.id} email={u.email} grants={grants.filter((g) => g.user_id === u.id)} targets={targets} />
+              <ResetPassword userId={u.id} email={u.email} />
+            </>
           )}
         </section>
       ))}

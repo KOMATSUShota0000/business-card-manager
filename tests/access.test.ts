@@ -5,7 +5,7 @@ import { createCard, deleteCard, getCard, getCardImage, listCards, updateCard } 
 import { openDb } from "../lib/db";
 import { EMPTY_FIELDS, type CardFields } from "../lib/fields";
 import { addGrant, listGrants, listTargets, removeGrant, type GrantKind } from "../lib/grants";
-import { addUser, ensureInitialAdmin, listUsers, login, logout, userFromToken, type User } from "../lib/users";
+import { addUser, ensureInitialAdmin, listUsers, login, logout, resetPassword, userFromToken, type User } from "../lib/users";
 
 const PASSWORD = "test-password";
 const image = { data: Buffer.from("image"), type: "image/png" as const };
@@ -152,4 +152,19 @@ test("氏名は必須、ほかは空欄でも登録できる", () => {
   assert.throws(() => add(alice, { name: "  ", company: "X社" }), /氏名/);
   assert.ok(add(alice, { name: "甲" }));
   assert.deepEqual(listTargets(db, admin).filter((t) => t.kind === "company"), []);
+});
+
+test("パスワードの再設定はadminだけができ、古いパスワードとログインは無効になる", () => {
+  const token = login(db, "alice@test.example", PASSWORD);
+  const bobToken = login(db, "bob@test.example", PASSWORD);
+  assert.throws(() => resetPassword(db, bob, alice.id, "new-password"), { status: 403 });
+  assert.throws(() => resetPassword(db, admin, alice.id, "short"), { status: 400 });
+  assert.throws(() => resetPassword(db, admin, admin.id, "new-password"), { status: 404 });
+  assert.equal(userFromToken(db, token)?.id, alice.id);
+
+  resetPassword(db, admin, alice.id, "new-password");
+  assert.equal(userFromToken(db, token), null);
+  assert.equal(userFromToken(db, bobToken)?.id, bob.id);
+  assert.throws(() => login(db, "alice@test.example", PASSWORD), { status: 401 });
+  assert.ok(login(db, "alice@test.example", "new-password"));
 });

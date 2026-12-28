@@ -12,10 +12,14 @@ const DUMMY_HASH = hashPassword(randomBytes(16).toString("hex"));
 const normalizeEmail = (email: string) => email.normalize("NFKC").trim().toLowerCase();
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
+function checkPassword(password: string) {
+  if (password.length < 8) throw new AppError(400, "パスワードは8文字以上にしてください");
+}
+
 function insertUser(db: DatabaseSync, email: string, password: string, role: User["role"]) {
   const address = normalizeEmail(email);
   if (!/^[^\s@]+@[^\s@]+$/.test(address)) throw new AppError(400, "メールアドレスの形式が正しくありません");
-  if (password.length < 8) throw new AppError(400, "パスワードは8文字以上にしてください");
+  checkPassword(password);
   if (db.prepare("SELECT 1 FROM users WHERE email = ?").get(address)) {
     throw new AppError(409, "このメールアドレスは登録済みです");
   }
@@ -42,6 +46,25 @@ export function requireAdmin(actor: User) {
 export function addUser(db: DatabaseSync, actor: User, email: string, password: string) {
   requireAdmin(actor);
   insertUser(db, email, password, "user");
+}
+
+/** 一般利用者のパスワードを再設定し、その利用者のログインをすべて無効にする。 */
+export function resetPassword(db: DatabaseSync, actor: User, userId: number, password: string) {
+  requireAdmin(actor);
+  checkPassword(password);
+  const passwordHash = hashPassword(password);
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const result = db
+      .prepare("UPDATE users SET password_hash = ? WHERE id = ? AND role = 'user'")
+      .run(passwordHash, userId);
+    if (Number(result.changes) === 0) throw new AppError(404, "対象の一般利用者が見つかりません");
+    db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 }
 
 export function listUsers(db: DatabaseSync, actor: User): User[] {

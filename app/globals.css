@@ -35,3 +35,4 @@ dl { margin: 0; } dl.panel { border-width: 2px 0 0; padding: 0; } dl div { displ
 .badge { font-size: 12px; font-weight: 600; border: 1px solid #9aa5b1; color: var(--accent); padding: 1px 8px; }
 .grants { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .login { max-width: 420px; padding-top: 14vh; }
+summary { cursor: pointer; color: var(--accent); font-size: 13px; width: fit-content; } details .row { margin: 8px 0 0; } details .row > input { flex: 0 1 320px; }

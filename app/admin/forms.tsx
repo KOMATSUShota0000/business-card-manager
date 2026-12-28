@@ -54,6 +54,32 @@ export function AddUser() {
   );
 }
 
+export function ResetPassword({ userId, email }: { userId: number; email: string }) {
+  const { run, error, busy } = useAction();
+  const [done, setDone] = useState(false);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form));
+    setDone(false);
+    if (await run(() => send(`/api/users/${userId}/password`, "PUT", values))) {
+      setDone(true);
+      form.reset();
+    }
+  }
+  return (
+    <details>
+      <summary>パスワードを再設定</summary>
+      <form className="row" onSubmit={submit}>
+        <input name="password" type="password" autoComplete="new-password" minLength={8} required placeholder="新しいパスワード(8文字以上)" aria-label={`${email}の新しいパスワード`} />
+        <button disabled={busy}>再設定</button>
+      </form>
+      {done && <p role="status">再設定しました。新しいパスワードを本人に伝えてください。ログイン中だった場合は、ログインし直しが必要です。</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+    </details>
+  );
+}
+
 export function UserGrants(props: { userId: number; email: string; grants: Grant[]; targets: GrantTarget[] }) {
   const { userId, email, grants, targets } = props;
   const { run, error, busy } = useAction();

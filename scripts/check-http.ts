@@ -151,6 +151,14 @@ try {
   alice.cookie = old;
   assert.equal((await alice.request("/")).status, 307);
   ok("許可の解除とログアウトが、すぐに反映される");
+
+  const reset = { password: "new-check-password" };
+  assert.equal((await bob.request("/api/users/3/password", "PUT", reset)).status, 403);
+  assert.equal((await admin.request("/api/users/3/password", "PUT", reset)).status, 200);
+  assert.equal((await bob.request("/")).status, 307);
+  assert.equal(await bob.login("bob@check.example"), 401);
+  assert.equal(await bob.login("bob@check.example", reset.password), 200);
+  ok("パスワードの再設定はadminだけができ、古いパスワードとログインは無効になる");
 } finally {
   await stop(server);
   rmSync(dataDir, { recursive: true, force: true });
