@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import type { DatabaseSync } from "node:sqlite";
-import { createCard, getCard, getCardImage, listCards } from "../lib/cards";
+import { createCard, deleteCard, getCard, getCardImage, listCards, updateCard } from "../lib/cards";
 import { openDb } from "../lib/db";
 import { EMPTY_FIELDS, type CardFields } from "../lib/fields";
 import { addGrant, listGrants, listTargets, removeGrant, type GrantKind } from "../lib/grants";
@@ -105,6 +105,47 @@ test("検索は空白・全角半角・大文字小文字の違いを吸収す�
   assert.deepEqual(ids(alice, "ﾃｽﾄ"), [a]);
   assert.deepEqual(ids(alice, "ＧＬＯＢＡＬ sam"), [b]);
   assert.deepEqual(ids(alice, "%"), []);
+});
+
+test("編集・削除できるのは登録者とadminだけで、閲覧許可ではできない", () => {
+  const id = add(bob, { name: "甲", company: "X社" });
+  const next = { ...EMPTY_FIELDS, name: "乙", company: "X社" };
+  assert.throws(() => updateCard(db, alice, id, next), /見つかりません/);
+  assert.throws(() => deleteCard(db, alice, id), /見つかりません/);
+  grant(alice, "company", "X社");
+  assert.throws(() => updateCard(db, alice, id, next), /本人と管理者だけ/);
+  assert.throws(() => deleteCard(db, alice, id), /本人と管理者だけ/);
+  assert.throws(() => updateCard(db, bob, id, { ...next, name: " " }), /氏名/);
+  updateCard(db, bob, id, next);
+  assert.deepEqual(ids(bob, "乙"), [id]);
+  assert.deepEqual(ids(bob, "甲"), []);
+  updateCard(db, admin, id, { ...next, name: "丙" });
+  assert.equal(getCard(db, bob, id)?.name, "丙");
+  deleteCard(db, admin, id);
+  assert.deepEqual(ids(admin), []);
+});
+
+test("編集すると、閲覧許可は編集後の会社・部署・人物に従う", () => {
+  const id = add(bob, { name: "甲", company: "X社", department: "営業部" });
+  const stay = add(bob, { name: "乙", company: "X社", department: "営業部" });
+  grant(alice, "department", "X社 / 営業部");
+  updateCard(db, bob, id, { ...EMPTY_FIELDS, name: "甲", company: "Y社", department: "営業部" });
+  assert.deepEqual(ids(alice), [stay]);
+  grant(alice, "person", "甲(Y社");
+  updateCard(db, bob, id, { ...EMPTY_FIELDS, name: "甲", company: "Y社", title: "部長" });
+  assert.deepEqual(ids(alice), [id, stay], "役職や部署を直しても人物の許可は残る");
+});
+
+test("最後の名刺を削除すると、その対象への許可も消える", () => {
+  const id = add(bob, { name: "甲", company: "X社", department: "営業部" });
+  const keep = add(bob, { name: "乙", company: "Y社" });
+  for (const [kind, label] of [["company", "X社"], ["department", "X社"], ["person", "甲"], ["company", "Y社"]] as const) {
+    grant(alice, kind, label);
+  }
+  deleteCard(db, bob, id);
+  assert.deepEqual(listGrants(db, admin).map((g) => g.label), ["Y社"]);
+  add(bob, { name: "丙", company: "Z社", department: "営業部" });
+  assert.deepEqual(ids(alice), [keep], "消えたIDが再利用されても許可は広がらない");
 });
 
 test("氏名は必須、ほかは空欄でも登録できる", () => {

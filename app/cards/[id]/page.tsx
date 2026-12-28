@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/shell";
 import { requirePageUser } from "@/lib/auth";
-import { getCard } from "@/lib/cards";
+import { canEdit, getCard } from "@/lib/cards";
 import { getDb } from "@/lib/db";
 import { FIELDS, type FieldKey } from "@/lib/fields";
+import { DeleteCard } from "./delete-card";
 
 function linkFor(key: FieldKey, value: string): string | null {
   if (key === "email") return `mailto:${value}`;
@@ -20,7 +21,15 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
   return (
     <Shell user={user}>
       <Link href="/">← 名刺一覧</Link>
-      <h1>{card.name}</h1>
+      <div className="row between">
+        <h1>{card.name}</h1>
+        {canEdit(user, card) && (
+          <div className="row">
+            <Link className="button" href={`/cards/${card.id}/edit`}>編集</Link>
+            <DeleteCard id={card.id} name={card.name} />
+          </div>
+        )}
+      </div>
       <div className="split">
         <img className="card-image" src={`/api/cards/${card.id}/image`} alt={`${card.name}の名刺`} />
         <dl className="panel">

@@ -130,6 +130,20 @@ try {
   assert.ok(image.equals(png));
   ok("再起動後も、名刺・画像・許可・ログインが残る");
 
+  const edited = { name: "確認 二郎", company: "確認X社", department: "営業部", created_by: "1" };
+  assert.equal((await alice.request(`/api/cards/${id}`, "PUT", edited)).status, 403);
+  assert.equal((await alice.request(`/api/cards/${id}`, "DELETE")).status, 403);
+  assert.equal((await alice.request(`/cards/${id}/edit`)).status, 404);
+  assert.equal((await alice.request(`/api/cards/${other}`, "DELETE")).status, 404);
+  assert.equal((await guest.request(`/api/cards/${id}`, "DELETE")).status, 401);
+  assert.equal((await bob.request(`/cards/${id}/edit`)).status, 200);
+  assert.equal((await bob.request(`/api/cards/${id}`, "PUT", edited)).status, 200);
+  const detail = await (await bob.request(`/cards/${id}`)).text();
+  assert.ok(detail.includes("確認 二郎") && detail.includes("bob@check.example"));
+  assert.equal((await bob.request(`/api/cards/${other}`, "DELETE")).status, 200);
+  assert.equal(await admin.sees(other), false);
+  ok("登録者は編集・削除でき、閲覧許可だけの利用者と未ログインではできない");
+
   assert.equal((await admin.request("/api/grants/1", "DELETE")).status, 200);
   assert.equal(await alice.sees(id), false);
   const old = alice.cookie;

@@ -6,8 +6,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 28px 32px; }
 h1 { font-size: 22px; margin: 4px 0 16px; letter-spacing: .02em; } h2 { font-size: 16px; margin: 28px 0 8px; } h3 { font-size: 14px; margin: 0; }
 .stack > h2 { margin: 0; } p { margin: 0; } a { color: var(--accent); text-underline-offset: 3px; }
 .topbar { display: flex; align-items: center; gap: 32px; padding: 0 32px; min-height: 48px; background: var(--accent); color: #fff; }
-.topbar a, .topbar button { white-space: nowrap; } .topbar nav { display: flex; gap: 24px; flex: 1; } .topbar a, .topbar button.danger { background: #fff; color: var(--danger); border-color: var(--danger); }
-button.link { color: #fff; text-decoration: none; } .topbar .muted { color: #b9c5d2; }
+.topbar a, .topbar button { white-space: nowrap; } .topbar nav { display: flex; gap: 24px; flex: 1; } .topbar a, .topbar button.link { color: #fff; text-decoration: none; } .topbar .muted { color: #b9c5d2; }
 .topbar a:hover, .topbar button.link:hover { text-decoration: underline; } .brand { font-weight: 700; letter-spacing: .08em; }
 .panel { background: #fff; border: 1px solid var(--line); border-top: 2px solid var(--accent); padding: 20px; }
 section.panel { border-width: 1px 0 0; border-color: var(--line); padding: 16px 0; }
@@ -22,6 +21,7 @@ input, select { font: inherit; padding: 7px 10px; border: 1px solid #9aa5b1; bor
 button, .button { font: inherit; font-weight: 600; padding: 7px 20px; border: 1px solid var(--accent); border-radius: 0; background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; }
 button:hover:enabled, .button:hover { background: #1b4470; }
 button.secondary { background: #fff; color: var(--accent); } button.secondary:hover:enabled { background: var(--soft); } button:disabled { opacity: .5; cursor: default; }
+button.danger { background: #fff; color: var(--danger); border-color: var(--danger); } button.danger:hover:enabled { background: #fbf1f1; }
 button.link, button.link:hover:enabled { background: none; border: 0; padding: 0 4px; color: var(--accent); font-weight: 400; text-decoration: underline; }
 .topbar button.link:enabled { color: #fff; }
 :focus-visible { outline: 3px solid #5b9be0; outline-offset: 1px; }
